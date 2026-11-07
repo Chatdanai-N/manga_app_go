@@ -25,7 +25,6 @@ type testSuit struct {
 }
 
 func init() {
-	// ปิด log ของ Gin ตอนรัน test
 	gin.SetMode(gin.TestMode)
 }
 

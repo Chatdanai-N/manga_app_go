@@ -5,6 +5,7 @@ import (
 	"manga_app/config"
 	"manga_app/handlers"
 	"manga_app/middleware"
+	"manga_app/services"
 	"manga_app/validator_util"
 
 	"github.com/gin-gonic/gin"
@@ -36,8 +37,13 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		}
 	}
 
+	// initialize Service
+	jwtService := &services.JWTService{
+		Secret: cfg.JWTSecret,
+	}
+
 	// initialize Handler
-	mangaLoginHandler := handlers.NewLoginHandler(db, cfg)
+	mangaLoginHandler := handlers.NewLoginHandler(db, jwtService)
 	mangaSystemParameterHandler := handlers.NewMangaSystemParameterHandler(db)
 
 	// Health Check Endpoint

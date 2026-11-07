@@ -15,6 +15,7 @@ type TestSuite struct {
 func TestIsValidEmail(t *testing.T) {
 
 	ts := []TestSuite{
+
 		{
 			name:           "valid email",
 			input:          "test@example.com",
@@ -165,7 +166,7 @@ func TestHasSpacial(t *testing.T) {
 	})
 }
 
-func runValidatorTests(t *testing.T, ts []TestSuite, tag string, validatorFunc validator.Func, createStruct func(val string) interface{}) {
+func runValidatorTests(t *testing.T, ts []TestSuite, tag string, validatorFunc validator.Func, createStruct func(val string) interface{ any }) {
 	t.Helper() // Helper Function เพื่อให้ Stack trace แสดงตำแหน่งที่ถูกต้อง
 
 	validate := validator.New()

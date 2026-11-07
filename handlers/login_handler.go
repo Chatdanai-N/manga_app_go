@@ -3,8 +3,8 @@ package handlers
 import (
 	"errors"
 	"log/slog"
-	"manga_app/config"
 	"manga_app/models"
+	"manga_app/services"
 	"net/http"
 	"time"
 
@@ -20,8 +20,8 @@ type Claims struct {
 }
 
 type LoginRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
 }
 
 type SignupRequest struct {
@@ -32,17 +32,18 @@ type SignupRequest struct {
 }
 
 type LoginHandler struct {
-	DB     *gorm.DB
-	Config *config.Config
+	DB           *gorm.DB
+	TokenService services.TokenService
 }
 
-func NewLoginHandler(db *gorm.DB, cfg *config.Config) *LoginHandler {
-	return &LoginHandler{DB: db, Config: cfg}
+func NewLoginHandler(db *gorm.DB, tokenService services.TokenService) *LoginHandler {
+	return &LoginHandler{DB: db, TokenService: tokenService}
 }
 
 func (h *LoginHandler) PostLogin(c *gin.Context) {
 	var request LoginRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
+		slog.WarnContext(c.Request.Context(), "error binding json")
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -53,7 +54,7 @@ func (h *LoginHandler) PostLogin(c *gin.Context) {
 	if err := h.DB.Where("username = ?", request.Username).First(&param).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			slog.WarnContext(c.Request.Context(), "username not found")
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 			return
 		}
 
@@ -80,11 +81,10 @@ func (h *LoginHandler) PostLogin(c *gin.Context) {
 		},
 	}
 
-	// get JWTSecret with config
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	tokenString, err := token.SignedString([]byte(h.Config.JWTSecret))
+	tokenString, err := h.TokenService.GenerateToken(claims)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not generate token"})
+		return
 	}
 
 	// response Token to client
