@@ -3,7 +3,7 @@ package database
 import (
 	"fmt"
 	"log"
-	"manga_app/config"
+	"manga_app/app_config"
 	"time"
 
 	"gorm.io/driver/postgres"
@@ -13,7 +13,7 @@ import (
 var DB *gorm.DB
 var gormOpen = gorm.Open
 
-func ConnectDatabase(cfg *config.Config) (*gorm.DB, error) {
+func ConnectDatabase(cfg *app_config.Config) (*gorm.DB, error) {
 	// 1. ประกอบ DSN จาก Config struct
 	dsn := fmt.Sprintf(
 		"host=%s user=%s password=%s dbname=%s port=%s sslmode=disable search_path=%s TimeZone=Asia/Bangkok",

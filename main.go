@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"log"
 	"log/slog"
-	"manga_app/config"
+	"manga_app/app_config"
 	"manga_app/database"
 	"manga_app/middleware"
 	"manga_app/router"
@@ -12,13 +14,16 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
 func main() {
 
 	middleware.InitLogger()
 
-	cfg, err := config.LoadConfig(".env")
+	cfg, err := app_config.LoadConfig(".env")
 	if err != nil {
 		slog.Error("failed to load config ", "error", err)
 		os.Exit(1)
@@ -30,8 +35,37 @@ func main() {
 		os.Exit(1)
 	}
 
+	// config AWS S3 BUCKETS
+	ctx := context.TODO()
+	awsConfig, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		log.Fatalf("Can't load AWS config ได้: %v", err)
+	}
+
+	s3Client := s3.NewFromConfig(awsConfig)
+	bucketName := os.Getenv("AWS_BUCKET_NAME")
+
+	fmt.Println("initial test connection with AWS S3...")
+
+	// 4. ทดสอบคำสั่งเบื้องต้น เช่น การดึงรายชื่อ Bucket ทั้งหมดในบัญชี
+	output, err := s3Client.ListBuckets(ctx, &s3.ListBucketsInput{})
+	if err != nil {
+		log.Fatalf("connection failure investigate Access Key or policy: %v", err)
+	}
+
+	// 5. ถ้าสำเร็จ แสดงผลรายชื่อ Bucket ออกมา
+	fmt.Println("connected to AWS S3!")
+	fmt.Println("Bucket list on AWS Account:")
+	for _, b := range output.Buckets {
+		fmt.Printf(" - %s\n", *b.Name)
+	}
+
+	if bucketName != "" {
+		fmt.Printf("Bucket on Manga App: %s\n", bucketName)
+	}
+
 	// Setup Router & Start Server
-	r := router.SetupRouter(database.DB, cfg)
+	r := router.SetupRouter(database.DB, cfg, s3Client)
 
 	// Setup Router & HTTP Server Structure
 	srv := &http.Server{

@@ -1,7 +1,7 @@
 package database
 
 import (
-	"manga_app/config"
+	"manga_app/app_config"
 	"testing"
 )
 
@@ -9,7 +9,7 @@ func TestConnect_SuccessConnected(t *testing.T) {
 
 	// 1.Arrange
 	// load config datasource with .env
-	cfg, err := config.LoadConfig("../.env")
+	cfg, err := app_config.LoadConfig("../.env")
 
 	// 2.Act
 	db, err := ConnectDatabase(cfg)
@@ -28,7 +28,7 @@ func TestConnect_SuccessConnected(t *testing.T) {
 func TestConnectDatabase_InvalidConfig(t *testing.T) {
 
 	// 1. Arrange
-	cfg := config.Config{
+	cfg := app_config.Config{
 		DBPort:       "5432",
 		DBUser:       "root",
 		DBPassword:   "secret",

@@ -2,12 +2,13 @@ package router
 
 import (
 	"log"
-	"manga_app/config"
+	"manga_app/app_config"
 	"manga_app/handlers"
 	"manga_app/middleware"
 	"manga_app/services"
 	"manga_app/validator_util"
 
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
@@ -20,7 +21,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
+func SetupRouter(db *gorm.DB, cfg *app_config.Config, s3Client *s3.Client) *gin.Engine {
 	// ใช้ gin.New() แทน gin.Default() เพื่อปิด Built-in Logger ของ Gin
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
@@ -45,6 +46,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	// initialize Handler
 	mangaLoginHandler := handlers.NewLoginHandler(db, jwtService)
 	mangaSystemParameterHandler := handlers.NewMangaSystemParameterHandler(db)
+	uploadHandler := handlers.NewUploadHandler(s3Client, cfg.AWSBucketName, cfg.AWSRegion)
+	mangaBookHandler := handlers.NewMangaBookHandler(db, s3Client, cfg.AWSBucketName)
 
 	// Health Check Endpoint
 	r.GET("/health", func(c *gin.Context) {
@@ -66,6 +69,19 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 			params.PUT("", mangaSystemParameterHandler.PutMangaSystemParameter)
 			params.PATCH("/:id", mangaSystemParameterHandler.PatchMangaSystemParameter)
 			params.DELETE("/:id", mangaSystemParameterHandler.DeleteMangaSystemParameterById)
+
+		}
+
+		upload := apiV1.Group("/upload")
+		upload.Use(middleware.AuthMiddleware(cfg.JWTSecret))
+		{
+			upload.POST("/presigned-url", uploadHandler.GeneratePresignedURL)
+		}
+
+		book := apiV1.Group("/book")
+		{
+			book.POST("", mangaBookHandler.CreateMangaBookHandler)
+			book.GET("", mangaBookHandler.GetMangaBookHandler)
 		}
 	}
 	return r

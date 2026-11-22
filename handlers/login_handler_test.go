@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
-	"manga_app/config"
+	"manga_app/app_config"
 	"manga_app/validator_util"
 	"net/http"
 	"net/http/httptest"
@@ -336,7 +336,7 @@ func TestPostSignup(t *testing.T) {
 
 }
 
-func SetupMockEnvironment(t *testing.T) (*config.Config, *gorm.DB, sqlmock.Sqlmock) {
+func SetupMockEnvironment(t *testing.T) (*app_config.Config, *gorm.DB, sqlmock.Sqlmock) {
 
 	t.Helper()
 
@@ -374,7 +374,7 @@ PORT=8080`
 	os.Chdir(tmpDir)
 	defer os.Chdir(originalWd)
 
-	cfg, err := config.LoadConfig()
+	cfg, err := app_config.LoadConfig()
 
 	if err != nil {
 		t.Fatalf("expected no error , got %v", err)

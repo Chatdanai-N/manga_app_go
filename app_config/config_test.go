@@ -1,4 +1,4 @@
-package config
+package app_config
 
 import (
 	"os"

@@ -8,6 +8,7 @@ manga_app.exe
 *.dylib
 bin/
 dist/
+env
 
 # 3. IDE & Editor Configs (การตั้งค่าส่วนตัวของเครื่อง Developer)
 .idea/
@@ -17,3 +18,7 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Environment variables
+.env
+.env.*
+!.env.example
