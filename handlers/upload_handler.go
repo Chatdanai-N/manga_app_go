@@ -50,6 +50,7 @@ func (h *UploadHandler) GeneratePresignedURL(c *gin.Context) {
 		"image/jpeg": true,
 		"image/jpg":  true,
 		"image/png":  true,
+		"image/webp": true,
 	}
 
 	if !allowedTypes[req.ContentType] {

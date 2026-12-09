@@ -9,6 +9,7 @@ import (
 	"manga_app/validator_util"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/sns"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
@@ -21,7 +22,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-func SetupRouter(db *gorm.DB, cfg *app_config.Config, s3Client *s3.Client) *gin.Engine {
+func SetupRouter(db *gorm.DB, cfg *app_config.Config, s3Client *s3.Client, snsClient *sns.Client) *gin.Engine {
 	// ใช้ gin.New() แทน gin.Default() เพื่อปิด Built-in Logger ของ Gin
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
@@ -48,6 +49,7 @@ func SetupRouter(db *gorm.DB, cfg *app_config.Config, s3Client *s3.Client) *gin.
 	mangaSystemParameterHandler := handlers.NewMangaSystemParameterHandler(db)
 	uploadHandler := handlers.NewUploadHandler(s3Client, cfg.AWSBucketName, cfg.AWSRegion)
 	mangaBookHandler := handlers.NewMangaBookHandler(db, s3Client, cfg.AWSBucketName)
+	mangaOrderHandler := handlers.NewMangaOrderHandler(db, snsClient, cfg.SNSTopicARN)
 
 	// Health Check Endpoint
 	r.GET("/health", func(c *gin.Context) {
@@ -73,7 +75,7 @@ func SetupRouter(db *gorm.DB, cfg *app_config.Config, s3Client *s3.Client) *gin.
 		}
 
 		upload := apiV1.Group("/upload")
-		upload.Use(middleware.AuthMiddleware(cfg.JWTSecret))
+		//upload.Use(middleware.AuthMiddleware(cfg.JWTSecret))
 		{
 			upload.POST("/presigned-url", uploadHandler.GeneratePresignedURL)
 		}
@@ -82,6 +84,15 @@ func SetupRouter(db *gorm.DB, cfg *app_config.Config, s3Client *s3.Client) *gin.
 		{
 			book.POST("", mangaBookHandler.CreateMangaBookHandler)
 			book.GET("", mangaBookHandler.GetMangaBookHandler)
+			book.GET("/:id", mangaBookHandler.GetMangaBooksByIdHandler)
+			book.PUT("", mangaBookHandler.PutMangaBooksHandler)
+			book.PATCH("/:id", mangaBookHandler.PatchMangaBooksHandler)
+			book.DELETE("/:id", mangaBookHandler.DeleteMangaBookByIdHandler)
+		}
+
+		order := apiV1.Group("/order")
+		{
+			order.POST("", mangaOrderHandler.CreateMangaOrderHandler)
 		}
 	}
 	return r

@@ -18,6 +18,8 @@ type Config struct {
 	JWTSecret     string
 	AWSBucketName string
 	AWSRegion     string
+	SNSTopicARN   string
+	SQSQueueURL   string
 }
 
 func LoadConfig(filenames ...string) (*Config, error) {
@@ -39,6 +41,8 @@ func LoadConfig(filenames ...string) (*Config, error) {
 		JWTSecret:     os.Getenv("JWT_SECRET"),
 		AWSBucketName: os.Getenv("AWS_BUCKET_NAME"),
 		AWSRegion:     os.Getenv("AWS_REGION"),
+		SNSTopicARN:   os.Getenv("SNS_TOPIC_ARN"),
+		SQSQueueURL:   os.Getenv("SQS_QUEUE_URL"),
 	}
 
 	if cfg.DBHost == "" {

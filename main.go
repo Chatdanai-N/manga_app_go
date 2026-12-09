@@ -6,6 +6,7 @@ import (
 	"log"
 	"log/slog"
 	"manga_app/app_config"
+	"manga_app/aws"
 	"manga_app/database"
 	"manga_app/middleware"
 	"manga_app/router"
@@ -17,6 +18,8 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/sns"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 )
 
 func main() {
@@ -36,15 +39,17 @@ func main() {
 	}
 
 	// config AWS S3 BUCKETS
-	ctx := context.TODO()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	awsConfig, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
 		log.Fatalf("Can't load AWS config ได้: %v", err)
 	}
 
+	// s3 client
 	s3Client := s3.NewFromConfig(awsConfig)
 	bucketName := os.Getenv("AWS_BUCKET_NAME")
-
 	fmt.Println("initial test connection with AWS S3...")
 
 	// 4. ทดสอบคำสั่งเบื้องต้น เช่น การดึงรายชื่อ Bucket ทั้งหมดในบัญชี
@@ -64,8 +69,14 @@ func main() {
 		fmt.Printf("Bucket on Manga App: %s\n", bucketName)
 	}
 
+	// SNS and SQS
+	snsClient := sns.NewFromConfig(awsConfig)
+	sqsClient := sqs.NewFromConfig(awsConfig)
+
+	go aws.ConsumeSQS(ctx, database.DB, sqsClient, cfg.SQSQueueURL, 10)
+
 	// Setup Router & Start Server
-	r := router.SetupRouter(database.DB, cfg, s3Client)
+	r := router.SetupRouter(database.DB, cfg, s3Client, snsClient)
 
 	// Setup Router & HTTP Server Structure
 	srv := &http.Server{
